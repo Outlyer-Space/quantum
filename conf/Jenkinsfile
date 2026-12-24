@@ -1,0 +1,74 @@
+// -> /quantum/conf/Jenkinsfile
+// -> Loaded by /Jenkinsfile when the Quantum VERSION changes
+
+stage('Quantum - Setup') {
+    echo "Starting build    ${env.BUILD_DISPLAY_NAME}"
+    echo "Workspace         ${env.WORKSPACE}"
+    echo "Building branch   ${env.GIT_BRANCH}"
+    sh 'whoami; groups'
+}
+
+stage('Quantum - Build') {
+    env.CLEAN_BRANCH = env.GIT_BRANCH.replaceAll('origin/', '')
+    env.SHORT_COMMIT = env.GIT_COMMIT.take(7)
+
+    sh '''
+        docker build --pull \
+            -f docker/Dockerfile.Angular \
+            --build-arg GIT_BRANCH="$CLEAN_BRANCH" \
+            --build-arg GIT_COMMIT="$SHORT_COMMIT" \
+            --build-arg APP_VERSION="$APP_VERSION" \
+            -t "$ACR_URL/quantum:latest" \
+            -t "$ACR_URL/quantum:$SHORT_COMMIT" \
+            -t "$ACR_URL/quantum:$APP_VERSION" \
+            .
+    '''
+}
+
+stage('Quantum - Deploy') {
+    sh '''
+        echo "$ACR_CRED_PSW" | docker login "$ACR_URL" -u "$ACR_CRED_USR" --password-stdin
+        docker push "$ACR_URL/quantum:latest"
+        docker push "$ACR_URL/quantum:$SHORT_COMMIT"
+        docker push "$ACR_URL/quantum:$APP_VERSION"
+    '''
+
+    withCredentials([
+        string(credentialsId: 'az_client_id', variable: 'ARM_CLIENT_ID'),
+        string(credentialsId: 'az_client_secret', variable: 'ARM_CLIENT_SECRET'),
+        string(credentialsId: 'az_tenant_id', variable: 'ARM_TENANT_ID')
+    ]) {
+        sh '''
+            az login --service-principal \
+                --username "$ARM_CLIENT_ID" \
+                --password "$ARM_CLIENT_SECRET" \
+                --tenant "$ARM_TENANT_ID" \
+                --output none
+            az config set extension.use_dynamic_install=yes_without_prompt
+
+            for TARGET in "$AZ_APP" "$AZ_DEMO"; do
+                az containerapp update \
+                    --resource-group "$AZ_RGROUP" --name "$TARGET" \
+                    --image "$ACR_URL/quantum:$SHORT_COMMIT" --output none
+                az containerapp show \
+                    --resource-group "$AZ_RGROUP" --name "$TARGET" \
+                    --query "{revision:properties.activeRevisionName, image:properties.template.containers[0].image}" \
+                    --output tsv
+            done
+        '''
+    }
+}
+
+stage('Quantum - Publish') {
+    // git subtree split needs the full history, so disable shallow cloning
+    // or "light checkout" in the Jenkins pipeline setup. Files outside or
+    // above /quantum won't be included in the GitHub publish.
+
+    sh '''
+        cd "$(git rev-parse --show-toplevel)"
+        SPLIT=$(git subtree split --prefix=quantum HEAD)
+        git push "https://$GITHUB_CRED@$GITHUB_URL" "$SPLIT:refs/heads/main"
+    '''
+}
+
+return this
