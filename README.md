@@ -31,9 +31,9 @@ PWD: 2infinity
 - **Docker**
   - Windows/macOS: Docker Desktop → <https://www.docker.com/products/docker-desktop/>
   - Linux: Docker Engine → <https://docs.docker.com/engine/install/>
-- **Git Bash (Windows only)** to run shell scripts (`.sh`) → <https://git-scm.com/download/win>
-
-> **Tip (Windows):** In File Explorer, right-click the project folder and choose **“Git Bash Here”** to open a Bash shell in the repo root.
+- **Git Bash (Windows only)**
+  - GIt Bash shell → <https://git-scm.com/download/win>
+  - Open in the repo root to run the shell scripts (`.sh`)
 
 ---
 
