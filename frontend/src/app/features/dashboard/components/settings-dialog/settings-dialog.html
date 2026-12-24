@@ -1,0 +1,45 @@
+@if (isOpen()) {
+<!-- Backdrop -->
+<div class="dialog-backdrop" (click)="close()"></div>
+
+<!-- Dialog -->
+<div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <!-- Header -->
+    <div class="dialog-header">
+        <h2 id="settings-title">Switch Role</h2>
+        <button class="close-btn" (click)="close()" aria-label="Close settings">×</button>
+    </div>
+
+    <!-- Body -->
+    <div class="dialog-body">
+        @if (loading()) {
+        <div class="loading-spinner">Loading roles...</div>
+        } @else {
+        @if (allMissions().length === 0) {
+        <p class="no-roles-msg">No available roles assigned to this account.</p>
+        }
+        @for (mission of allMissions(); track mission.name) {
+        <h3 class="mission-header">{{ mission.name }}</h3>
+        @for (pair of getRolePairs(mission.allowedRoles); track $index) {
+        <div class="role-row">
+            @for (role of pair; track role.callsign) {
+            <label class="role-option">
+                <input type="radio" name="user-role" [value]="mission.name + '::' + role.name" 
+                    [checked]="selectedRoleValue() === (mission.name + '::' + role.name)"
+                    (change)="onRoleChange(mission.name, role)" />
+                <span class="role-label">{{ role.name }} ({{ role.callsign }})</span>
+            </label>
+            }
+        </div>
+        }
+        }
+        }
+    </div>
+
+    <!-- Footer -->
+    <div class="dialog-footer">
+        <button class="btn btn-close" (click)="close()" [disabled]="loading()">Close</button>
+        <button class="btn btn-save" (click)="save()" [disabled]="loading() || allMissions().length === 0">Save</button>
+    </div>
+</div>
+}

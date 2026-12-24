@@ -1,0 +1,51 @@
+name: outlyer
+services:
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    command: [ "--quiet" ]
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27018:27017"
+    networks:
+      - quantum-net
+
+  quantum:
+    build:
+      context: ../node
+      dockerfile: ../docker/Dockerfile
+      args:
+        GIT_BRANCH: ${GIT_BRANCH:-unknown}
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+        APP_VERSION: ${APP_VERSION:-unknown}
+    image: outlyer/quantum
+    container_name: quantum
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - ../secrets.env
+    volumes:
+      - ../node:/node #This parameter needs to be adjusted in a Production setting 
+      - node_modules:/node/node_modules
+    ports:
+      - "3000:3000"
+    networks:
+      - quantum-net
+
+volumes:
+  mongo-data:
+  node_modules:
+
+
+networks:
+  quantum-net:
+    driver: bridge

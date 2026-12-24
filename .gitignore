@@ -1,0 +1,13 @@
+# NodeJS artifacts
+node_modules
+.DS_Store
+*/.pm2/*
+node/scripts/
+
+# secrets
+secrets.*
+!secrets.env.example
+
+#Development notes
+NOTES.md
+.agent
