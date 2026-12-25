@@ -62,12 +62,14 @@ stage('Quantum - Deploy') {
 stage('Quantum - Publish') {
     // git subtree split needs the full history, so disable shallow cloning
     // or "light checkout" in the Jenkins pipeline setup. Files outside or
-    // above /quantum won't be included in the GitHub publish.
+    // above /quantum won't be included in the GitHub publish. Using the
+    // --force option discards any changes on GitHub (which is just used
+    // for distribution, not wor on the repo)
 
     sh '''
         cd "$(git rev-parse --show-toplevel)"
         SPLIT=$(git subtree split --prefix=quantum HEAD)
-        git push "https://$GITHUB_CRED@$GITHUB_URL" "$SPLIT:refs/heads/main"
+        git push --force "https://$GITHUB_CRED@$GITHUB_URL" "$SPLIT:refs/heads/main"
     '''
 }
 
